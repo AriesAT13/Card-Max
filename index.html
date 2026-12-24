@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardMax Personal — Multi-Profile Spend Optimizer</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass-light { background: rgba(255, 255, 255, 0.90); backdrop-filter: blur(12px); }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+    .animate-toast { animation: toastIn 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen selection:bg-indigo-600 selection:text-white">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-200 glass-light">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="2" y="5" width="20" height="14" rx="2.5"></rect>
+            <path d="M2 10h20M6 15h4"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate">CardMax Personal</h1>
+          <p class="text-[11px] text-slate-500 truncate hidden sm:block">Multi-Profile Spend Optimizer</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Profile Switcher + Point Valuation + Active Pill -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Profile Switcher -->
+        <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          </svg>
+          <select id="profileSwitcher" onchange="switchProfile(this.value)" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer max-w-[110px] sm:max-w-[150px] truncate"></select>
+        </div>
+
+        <!-- Point Valuation Selector (Desktop) -->
+        <div id="valuationWrapperDesktop" class="hidden md:flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-sm">
+          <span id="valLabelDesktop" class="text-[11px] text-slate-500 font-medium">Pt Value:</span>
+          <select id="valuationSelect" onchange="onValuationChange(this.value)" class="bg-transparent text-xs font-semibold text-indigo-600 focus:outline-none cursor-pointer"></select>
+        </div>
+
+        <!-- Active Cards Pill -->
+        <span id="activeWalletBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>0 Active</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Mobile Valuation Bar -->
+    <div id="valuationWrapperMobile" class="md:hidden px-4 pb-2.5 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+      <span id="valLabelMobile" class="text-[11px] text-slate-500 font-medium">Point Valuation:</span>
+      <select id="valuationSelectMobile" onchange="onValuationChange(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 focus:outline-none"></select>
+    </div>
+  </header>
+
+  <!-- ==================== NAVIGATION TABS ==================== -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="inline-flex p-1 rounded-xl bg-slate-200/70 border border-slate-300/60 gap-1 overflow-x-auto max-w-full">
+      <button onclick="switchTab('optimizer')" id="tab-optimizer" class="tab-btn px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm whitespace-nowrap">
+        💬 Spend Checker
+      </button>
+      <button onclick="switchTab('wallet')" id="tab-wallet" class="tab-btn px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
+        💳 My Wallet
+      </button>
+      <button onclick="switchTab('cheatsheet')" id="tab-cheatsheet" class="tab-btn px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
+        📊 Cheat Sheet
+      </button>
+      <button onclick="switchTab('profiles')" id="tab-profiles" class="tab-btn px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap">
+        👥 Profiles & Data
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-16">
+
+    <!-- ==================== TAB 1: SPEND CHECKER & CHATBOT ==================== -->
+    <section id="view-optimizer" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left Column: Input + Quick Chips + History -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+              Smart Spend Checker
+            </h2>
+            <span id="optimizerProfileTag" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100"></span>
+          </div>
+
+          <form onsubmit="handleChatSubmit(event)" class="flex flex-col gap-2.5">
+            <div class="relative">
+              <input
+                id="spendInput"
+                type="text"
+                placeholder='e.g. "₹12,000 flight on MakeMyTrip" or "₹2,500 Amazon"'
+                class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 focus:bg-white rounded-xl pl-4 pr-12 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all"
+                autocomplete="off"
+              />
+              <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 flex items-center justify-center text-white transition-colors" title="Analyze spend">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/>
+                </svg>
+              </button>
+            </div>
+          </form>
+
+          <!-- Quick Test Chips -->
+          <div class="mt-3.5">
+            <p class="text-[11px] text-slate-500 mb-2 font-medium">Quick test scenarios:</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="runExample('₹2,500 on Amazon')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹2.5k Amazon</button>
+              <button onclick="runExample('₹1,000 on Myntra')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹1k Myntra</button>
+              <button onclick="runExample('₹5,000 on Flipkart')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹5k Flipkart</button>
+              <button onclick="runExample('₹800 Swiggy Instamart')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹800 Swiggy</button>
+              <button onclick="runExample('₹12,000 flight on MakeMyTrip')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹12k MMT Flight</button>
+              <button onclick="runExample('₹25,000 hotel on HSBC portal')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹25k HSBC Hotel</button>
+              <button onclick="runExample('₹20,000 hotel on SmartBuy')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹20k SmartBuy</button>
+              <button onclick="runExample('₹600 BookMyShow movie tickets')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹600 Movies</button>
+              <button onclick="runExample('₹3,000 dining on weekend')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹3k Dining</button>
+              <button onclick="runExample('₹35,000 international hotel abroad')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹35k Forex</button>
+              <button onclick="runExample('₹4,000 electricity bill')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹4k Utilities</button>
+              <button onclick="runExample('₹20,000 rent payment')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700 border border-slate-200 transition">₹20k Rent</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Queries -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Recent Queries</h3>
+            <button onclick="clearHistory()" class="text-[11px] text-slate-500 hover:text-slate-800 transition">Clear</button>
+          </div>
+          <div id="chatHistory" class="space-y-2 max-h-60 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: Winner Spotlight & Ranked Table -->
+      <div class="lg:col-span-7 flex flex-col gap-4" id="resultsPanel"></div>
+    </section>
+
+    <!-- ==================== TAB 2: MY WALLET ==================== -->
+    <section id="view-wallet" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div>
+          <h2 id="walletTitle" class="text-base font-bold text-slate-900">Wallet</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Toggle cards off when you hit a monthly cap, add custom cards, or remove cards permanently.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="openAddCardModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add Card
+          </button>
+          <button onclick="enableAllCards()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+            Enable All
+          </button>
+        </div>
+      </div>
+
+      <div id="walletGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: DYNAMIC CHEAT SHEET ==================== -->
+    <section id="view-cheatsheet" class="hidden space-y-5">
+      <div id="cheatSheetStats" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Dynamic Category Cheat Sheet</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Live-computed from the active profile's currently enabled cards (including any custom cards you add).</p>
+          </div>
+          <span id="cheatProfilePill" class="self-start sm:self-auto text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Category (Sample Spend)</th>
+                <th class="py-3 px-4 font-semibold">#1 Best Card</th>
+                <th class="py-3 px-4 font-semibold">Runner-Up</th>
+                <th class="py-3 px-4 font-semibold">Key Cap / Caveat</th>
+              </tr>
+            </thead>
+            <tbody id="cheatSheetBody" class="divide-y divide-slate-200/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PROFILES & DATA (EXPORT / IMPORT) ==================== -->
+    <section id="view-profiles" class="hidden space-y-5">
+      <!-- Profiles Management Card -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Manage Profiles</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Maintain separate credit card wallets, toggles, and point valuations for each person.</p>
+          </div>
+          <button onclick="openNewProfileModal()" class="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            New Profile
+          </button>
+        </div>
+
+        <div id="profilesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Export & Import Data Card -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-1">Export & Import Data (JSON)</h2>
+        <p class="text-xs text-slate-500 mb-4">Back up all profiles, share a single person's card list, or restore data on another phone or browser.</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button onclick="exportAllProfiles()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            Export All Profiles (JSON)
+          </button>
+
+          <button onclick="exportActiveProfile()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+            </svg>
+            Export Active Profile (JSON)
+          </button>
+
+          <label class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12"/>
+            </svg>
+            Import Data (JSON)
+            <input id="importFileInput" type="file" accept=".json,application/json" onchange="handleImportFile(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: ADD CUSTOM CARD ==================== -->
+  <div id="addCardModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 animate-fade">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">Add Custom Credit Card</h3>
+        <button onclick="closeAddCardModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitAddCard(event)" class="space-y-3.5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Card Name *</label>
+            <input id="newCardName" required placeholder="e.g. Axis Atlas" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Bank *</label>
+            <input id="newCardBank" required placeholder="e.g. Axis Bank" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Annual Fee (or LTF)</label>
+            <input id="newCardFee" placeholder="e.g. LTF or ₹5,000 + GST" value="LTF" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Base Reward Rate (%) *</label>
+            <input id="newCardBaseRate" type="number" step="0.1" min="0" max="30" required value="1.5" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl">
+          <div>
+            <label class="block font-semibold text-indigo-900 mb-1">Best Category (Optional)</label>
+            <select id="newCardBonusCat" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+              <option value="">None (Flat base rate)</option>
+              <option value="dining">Dining</option>
+              <option value="travel_ota">Travel / Flights / Hotels</option>
+              <option value="online_other">Shopping (Online)</option>
+              <option value="amazon">Amazon</option>
+              <option value="flipkart">Flipkart</option>
+              <option value="myntra">Myntra</option>
+              <option value="swiggy">Swiggy / Zomato</option>
+              <option value="fuel">Fuel</option>
+              <option value="offline">Grocery / Offline</option>
+              <option value="forex">Forex / International</option>
+              <option value="movie">Movies</option>
+              <option value="utility">Utilities / Bills</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-indigo-900 mb-1">Bonus Rate (%)</label>
+            <input id="newCardBonusRate" type="number" step="0.1" min="0" max="50" value="5" class="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Short Note / Cap / Caveat</label>
+          <input id="newCardNote" placeholder="e.g. Capped at ₹2,000/month. Zero forex fee." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddCardModal()" class="px-4 py-2 rounded-xl font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NEW / RENAME PROFILE ==================== -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-sm p-5 animate-fade">
+      <h3 id="profileModalTitle" class="text-base font-bold text-slate-900 mb-3">New Profile</h3>
+      <form onsubmit="submitProfileModal(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Person's Name *</label>
+          <input id="profileNameInput" required placeholder="e.g. Priya or Rahul" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMATION (NO browser confirm()) ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-sm p-5 animate-fade">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900 mb-1.5">Confirm Action</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600 mb-4 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    // ==================== STORAGE KEYS & PRESET WALLETS ====================
+    const STORAGE_KEY = 'cardmax_multiprofile_v2';
+
+    const ANISH_CARDS = [
+      { id: 'hsbc_t1', name: 'HSBC TravelOne', shortName: 'TravelOne', bank: 'HSBC', color: 'from-rose-600 to-red-700', active: true, feeLabel: '₹4,999 + GST', feeWaiver: '₹8L/yr spend (10k bonus pts at ₹12L)', sweetSpot: 'Portal Hotels 24 pts/₹100, Flights 12 pts, OTAs 4 pts, District BOGO (2x/mo)', exclusions: 'Fuel, Rent, Utilities, Insurance, Education, Govt, Jewellery, Wallet, UPI' },
+      { id: 'hdfc_swiggy', name: 'HDFC Swiggy', shortName: 'HDFC Swiggy', bank: 'HDFC', color: 'from-orange-500 to-amber-600', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'Swiggy App 10% (cap ₹1,500/mo), Online Shopping 5% (cap ₹1,500/mo)', exclusions: 'Fuel, Rent, Govt, Gift Cards, EMI, Wallet, Jewellery, Utilities, Insurance' },
+      { id: 'hdfc_neu', name: 'HDFC Tata Neu', shortName: 'Tata Neu', bank: 'HDFC', color: 'from-purple-600 to-fuchsia-700', active: true, feeLabel: '₹999/yr', feeWaiver: 'Check annual waiver in HDFC app', sweetSpot: 'BigBasket, Croma, 1mg, Tata CLiQ (5% NeuCoins), RuPay UPI 1.5%', exclusions: 'Fuel, Rent, Govt, Wallet, Online Gaming' },
+      { id: 'sbi_cb', name: 'SBI Cashback', shortName: 'SBI Cashback', bank: 'SBI', color: 'from-sky-500 to-blue-600', active: true, feeLabel: '₹999 + GST', feeWaiver: '₹2L/yr spend waiver', sweetSpot: 'Any Online Spend 5% (capped ₹2,000/cycle)', exclusions: 'Utilities, Insurance, Fuel, Rent, Wallet, Education, Jewellery, Railways' },
+      { id: 'amazon_icici', name: 'Amazon Pay ICICI', shortName: 'Amazon ICICI', bank: 'ICICI', color: 'from-amber-500 to-yellow-600', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'Amazon Prime 5% Unlimited, Utilities via Amazon Pay 2%', exclusions: 'Fuel, Rent, Gold/Jewellery EMI, Wallet load' },
+      { id: 'scapia', name: 'Federal Scapia', shortName: 'Scapia', bank: 'Federal', color: 'from-teal-500 to-emerald-600', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: '0% Forex Markup abroad! Travel App 4%, Other 2%, Lounge on ₹20k/mo', exclusions: 'No coins on Fuel, Rent, Wallet, Utilities, Education, Govt' },
+      { id: 'yes_elite', name: 'YES Bank Elite+', shortName: 'YES Elite+', bank: 'YES Bank', color: 'from-blue-700 to-indigo-800', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: '25% off BookMyShow movies (up to ₹250), Online 1.5%', exclusions: 'Low base value vs cashback cards; best for BMS perk' },
+      { id: 'hsbc_plat', name: 'HSBC Platinum', shortName: 'HSBC Plat', bank: 'HSBC', color: 'from-slate-500 to-slate-700', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'Fuel surcharge waiver (₹400–₹4k) + District BOGO / 10% dining', exclusions: 'Low base reward (2 pts/₹150 ~0.66%)' },
+      { id: 'icici_rubyx', name: 'ICICI Rubyx', shortName: 'ICICI Rubyx', bank: 'ICICI', color: 'from-rose-700 to-red-900', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: '25% off BMS (up to ₹150, 2x/mo on ₹25k/qtr), ICICI Instant Discounts', exclusions: 'Low base reward (~0.5%)' }
+    ];
+
+    const PROFILE2_CARDS = [
+      { id: 'hdfc_regalia_gold', name: 'HDFC Regalia Gold', shortName: 'Regalia Gold', bank: 'HDFC', color: 'from-amber-500 to-yellow-600', active: true, feeLabel: '₹2,500 + GST', feeWaiver: '₹4L/yr spend (₹1.5k voucher on ₹1.5L/qtr)', sweetSpot: 'SmartBuy Hotels 10X, Flights 5X, Myntra/Nykaa/M&S/Reliance Digital 5X', exclusions: 'Fuel, Rent, Govt, Wallet, Edu. SmartBuy bonus capped 4,000 RP/mo.' },
+      { id: 'hdfc_swiggy', name: 'HDFC Swiggy', shortName: 'HDFC Swiggy', bank: 'HDFC', color: 'from-orange-500 to-amber-600', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'Swiggy App 10% (cap ₹1,500/cycle), Online 5% (cap ₹1,500/cycle)', exclusions: 'Fuel, Rent, Utilities, Insurance, Govt, Gift Cards, Wallet' },
+      { id: 'flipkart_axis', name: 'Flipkart Axis Bank', shortName: 'Flipkart Axis', bank: 'Axis', color: 'from-sky-500 to-blue-600', active: true, feeLabel: '₹500 + GST', feeWaiver: '₹3.5L/yr spend waiver', sweetSpot: 'Myntra 7.5%, Flipkart & Cleartrip 5% (cap ₹4,000/qtr), Uber/PVR 4%', exclusions: 'Fuel, Rent, Utilities, Insurance, Govt, Wallet, Edu' },
+      { id: 'amazon_icici', name: 'Amazon Pay ICICI', shortName: 'Amazon ICICI', bank: 'ICICI', color: 'from-yellow-500 to-orange-500', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'Amazon India 5% Unlimited (Prime), Bill Pay via Amazon Pay 2%', exclusions: 'Fuel, Rent, Gold/Jewellery EMI, Wallet load' },
+      { id: 'scapia', name: 'Federal Scapia', shortName: 'Scapia', bank: 'Federal', color: 'from-teal-500 to-emerald-600', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: '0% Forex Markup abroad! Scapia Travel 4%, Other 2%, Lounge on ₹20k/mo', exclusions: 'No coins on Fuel, Rent, Wallet, Utilities, Education, Govt' },
+      { id: 'idfc_wealth', name: 'IDFC FIRST Wealth', shortName: 'IDFC Wealth', bank: 'IDFC FIRST', color: 'from-slate-600 to-zinc-800', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'Low 1.5% Forex, BOGO District/Paytm movies (up to ₹250), 2.5% above ₹20k/mo', exclusions: 'Fuel, Rent, Insurance, Wallet, EMI' },
+      { id: 'icici_rubyx', name: 'ICICI Rubyx', shortName: 'ICICI Rubyx', bank: 'ICICI', color: 'from-rose-700 to-red-900', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: '25% off BMS (up to ₹150, 2x/mo on ₹25k/qtr), ICICI Instant Discounts', exclusions: 'Low base reward (~0.5%)' },
+      { id: 'indusind_legend', name: 'IndusInd Legend', shortName: 'IndusInd Legend', bank: 'IndusInd', color: 'from-purple-600 to-indigo-700', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'BookMyShow BOGO (up to ₹200), 2X points on weekends', exclusions: 'Low weekday base rate (~0.75%)' }
+    ];
+
+    function defaultStore() {
+      return {
+        activeProfileId: 'anish',
+        profiles: [
+          {
+            id: 'anish',
+            name: 'Anish',
+            hsbcPtVal: 1.95,
+            rgPtVal: 0.50,
+            cards: ANISH_CARDS.map(c => ({ ...c }))
+          },
+          {
+            id: 'profile_2',
+            name: 'Profile 2',
+            hsbcPtVal: 1.95,
+            rgPtVal: 0.50,
+            cards: PROFILE2_CARDS.map(c => ({ ...c }))
+          }
+        ]
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return defaultStore();
+    }
+
+    let store = loadStore();
+    let lastQuery = '₹2,500 on Amazon';
+    let chatHistory = [];
+    let profileModalMode = 'new'; // 'new' | 'rename'
+    let profileModalTargetId = null;
+    let confirmCallback = null;
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    function getActiveProfile() {
+      let p = store.profiles.find(x => x.id === store.activeProfileId);
+      if (!p) {
+        p = store.profiles[0];
+        store.activeProfileId = p.id;
+      }
+      return p;
+    }
+
+    // ==================== TOAST NOTIFICATIONS ====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white border-rose-700'
+        : (type === 'info' ? 'bg-slate-900 text-white border-slate-800' : 'bg-emerald-600 text-white border-emerald-700');
+
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-semibold shadow-lg flex items-center gap-2 animate-toast ${colors}`;
+      el.innerHTML = `<span>${type === 'error' ? '⚠️' : (type === 'info' ? 'ℹ️' : '✅')}</span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    // ==================== CUSTOM CONFIRM MODAL ====================
+    function openConfirmModal(title, message, okLabel, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmOkBtn').textContent = okLabel || 'Confirm';
+      confirmCallback = onOk;
+      document.getElementById('confirmOkBtn').onclick = () => {
+        const cb = confirmCallback;
+        closeConfirmModal();
+        if (cb) cb();
+      };
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    // ==================== PROFILE SWITCHER & VALUATION UI ====================
+    function renderProfileControls() {
+      const active = getActiveProfile();
+      const switcher = document.getElementById('profileSwitcher');
+      switcher.innerHTML = store.profiles.map(p =>
+        `<option value="${p.id}" ${p.id === active.id ? 'selected' : ''}>${escapeHtml(p.name)} (${p.cards.length})</option>`
+      ).join('');
+
+      document.getElementById('optimizerProfileTag').textContent = `${active.name}'s Wallet`;
+      document.getElementById('walletTitle').textContent = `${active.name}'s Wallet (${active.cards.length} Cards)`;
+      document.getElementById('cheatProfilePill').textContent = active.name;
+
+      // Dynamic point valuation selector based on whether active profile has HSBC TravelOne or Regalia Gold
+      const hasHSBC = active.cards.some(c => c.id === 'hsbc_t1');
+      const hasRG = active.cards.some(c => c.id === 'hdfc_regalia_gold');
+      const dWrap = document.getElementById('valuationWrapperDesktop');
+      const mWrap = document.getElementById('valuationWrapperMobile');
+      const selD = document.getElementById('valuationSelect');
+      const selM = document.getElementById('valuationSelectMobile');
+
+      if (hasHSBC) {
+        dWrap.classList.remove('md:hidden');
+        mWrap.classList.remove('hidden');
+        document.getElementById('valLabelDesktop').textContent = 'HSBC Pt:';
+        document.getElementById('valLabelMobile').textContent = 'HSBC TravelOne Pt Value:';
+        const opts = `
+          <option value="1.95" ${active.hsbcPtVal === 1.95 ? 'selected' : ''}>Accor 1:1 (₹1.95/pt)</option>
+          <option value="1.25" ${active.hsbcPtVal === 1.25 ? 'selected' : ''}>Air Miles (₹1.25/pt)</option>
+          <option value="0.30" ${active.hsbcPtVal === 0.30 ? 'selected' : ''}>Cash (₹0.30/pt)</option>
+        `;
+        selD.innerHTML = opts;
+        selM.innerHTML = opts;
+      } else if (hasRG) {
+        dWrap.classList.remove('md:hidden');
+        mWrap.classList.remove('hidden');
+        document.getElementById('valLabelDesktop').textContent = 'Regalia Gold Pt:';
+        document.getElementById('valLabelMobile').textContent = 'Regalia Gold Pt Value:';
+        const opts = `
+          <option value="0.50" ${active.rgPtVal === 0.50 ? 'selected' : ''}>SmartBuy (₹0.50/pt)</option>
+          <option value="0.65" ${active.rgPtVal === 0.65 ? 'selected' : ''}>Air Miles (₹0.65/pt)</option>
+          <option value="0.80" ${active.rgPtVal === 0.80 ? 'selected' : ''}>Air Miles Max (₹0.80/pt)</option>
+          <option value="0.15" ${active.rgPtVal === 0.15 ? 'selected' : ''}>Cash (₹0.15/pt)</option>
+        `;
+        selD.innerHTML = opts;
+        selM.innerHTML = opts;
+      } else {
+        dWrap.classList.add('md:hidden');
+        mWrap.classList.add('hidden');
+      }
+
+      const activeCount = active.cards.filter(c => c.active).length;
+      document.getElementById('activeWalletBadge').innerHTML =
+        `<span class="w-1.5 h-1.5 rounded-full ${activeCount > 0 ? 'bg-emerald-500' : 'bg-rose-500'}"></span><span>${activeCount} Active</span>`;
+    }
+
+    function switchProfile(profileId) {
+      if (store.profiles.some(p => p.id === profileId)) {
+        store.activeProfileId = profileId;
+        saveStore();
+        refreshAll();
+        showToast(`Switched to ${getActiveProfile().name}`, 'info');
+      }
+    }
+
+    function onValuationChange(val) {
+      const active = getActiveProfile();
+      const num = parseFloat(val);
+      if (active.cards.some(c => c.id === 'hsbc_t1')) {
+        active.hsbcPtVal = num;
+      } else {
+        active.rgPtVal = num;
+      }
+      saveStore();
+      renderProfileControls();
+      renderCheatSheet();
+      analyzeAndRender(lastQuery, false);
+    }
+
+    // ==================== SPEND PARSER ====================
+    function parseSpendQuery(input) {
+      const text = input.toLowerCase();
+      let amount = 5000;
+      const kMatch = text.match(/(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*k\b/);
+      const numMatch = text.match(/(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?)/);
+      if (kMatch) amount = Math.round(parseFloat(kMatch[1]) * 1000);
+      else if (numMatch) amount = Math.round(parseFloat(numMatch[1].replace(/,/g, '')));
+      if (amount <= 0 || isNaN(amount)) amount = 1000;
+
+      let category = 'online_other';
+      let categoryLabel = 'General Online Shopping';
+      let channel = 'Online';
+
+      if (/rent|nobroker|cred\s*rent|redgiraffe|landlord|lease/.test(text)) {
+        category = 'rent'; categoryLabel = 'Rent Payment (Zero Rewards + Fees)'; channel = 'Rent MCC';
+      } else if (/swiggy|instamart|dineout|zomato/.test(text)) {
+        category = 'swiggy'; categoryLabel = 'Swiggy / Zomato'; channel = 'App';
+      } else if (/international|forex|abroad|usd|eur|sgd|myr|thb|malaysia|singapore|dubai|europe|usa|thailand|japan|foreign/.test(text)) {
+        category = 'forex'; categoryLabel = 'International / Forex Spend'; channel = 'International';
+      } else if (/hsbc\s*(?:travel)?\s*portal|rewards marketplace/.test(text) && /hotel|stay|resort/.test(text)) {
+        category = 'hsbc_hotel'; categoryLabel = 'HSBC Travel Portal — Hotel'; channel = 'Portal';
+      } else if (/smartbuy/.test(text) && /hotel|stay|resort/.test(text)) {
+        category = 'sb_hotel'; categoryLabel = 'SmartBuy — Hotel Booking (10X)'; channel = 'SmartBuy Portal';
+      } else if (/smartbuy/.test(text) && /flight|air/.test(text)) {
+        category = 'sb_flight'; categoryLabel = 'SmartBuy — Flight Booking (5X)'; channel = 'SmartBuy Portal';
+      } else if (/flight|airline|makemytrip|mmt|cleartrip|goibibo|easemytrip|yatra|ixigo|indigo|air india/.test(text)) {
+        category = 'travel_ota'; categoryLabel = 'Flights / OTA Travel Booking'; channel = 'Online Travel';
+      } else if (/hotel|resort|stay|booking\.com|agoda/.test(text)) {
+        category = 'travel_ota'; categoryLabel = 'Hotel / OTA Travel Booking'; channel = 'Online Travel';
+      } else if (/myntra/.test(text)) {
+        category = 'myntra'; categoryLabel = 'Myntra Fashion Shopping'; channel = 'Online';
+      } else if (/flipkart/.test(text)) {
+        category = 'flipkart'; categoryLabel = 'Flipkart Shopping'; channel = 'Online';
+      } else if (/amazon/.test(text)) {
+        category = 'amazon'; categoryLabel = 'Amazon India Shopping'; channel = 'Online';
+      } else if (/bigbasket|croma|1mg|westside|tata/.test(text)) {
+        category = 'tata'; categoryLabel = 'Tata Brand / Tata Neu App'; channel = 'App / Retail';
+      } else if (/bookmyshow|bms|movie|cinema|pvr|inox|ticket/.test(text)) {
+        category = 'movie'; categoryLabel = 'Movie Tickets (BMS / District / PVR)'; channel = 'Online';
+      } else if (/fuel|petrol|diesel|hpcl|bpcl|iocl|shell|pump/.test(text)) {
+        category = 'fuel'; categoryLabel = 'Fuel / Petrol Pump'; channel = 'Offline';
+      } else if (/electric|bill|utility|water|gas|broadband|wifi|jio|airtel|telecom|recharge|insurance|lic/.test(text)) {
+        category = 'utility'; categoryLabel = 'Utilities / Telecom / Insurance'; channel = 'Bill Pay';
+      } else if (/dining|restaurant|cafe|dinner|lunch|weekend/.test(text)) {
+        category = 'dining'; categoryLabel = 'Dining / Restaurant'; channel = 'Offline POS';
+      } else if (/upi|qr|gpay|phonepe|paytm/.test(text)) {
+        category = 'upi'; categoryLabel = 'RuPay UPI Payment'; channel = 'UPI';
+      } else if (/offline|pos|store|mall|grocery/.test(text)) {
+        category = 'offline'; categoryLabel = 'Offline Retail / Grocery'; channel = 'Offline POS';
+      }
+
+      return { amount, category, categoryLabel, channel, raw: input };
+    }
+
+    // ==================== REWARD ENGINE ====================
+    function evaluateCard(card, spend, profile) {
+      const { amount, category } = spend;
+      const hsbcPt = profile.hsbcPtVal || 1.95;
+      const rgPt = profile.rgPtVal || 0.50;
+
+      // Rent warning applies to all cards
+      if (category === 'rent') {
+        const estFee = amount * 0.0268;
+        return {
+          ...card,
+          reward: -estFee,
+          effPct: -2.68,
+          rateText: '0% Rewards (~2.68% Fee)',
+          note: 'Pay rent via Bank UPI/NEFT instead to avoid fees.',
+          warning: 'Bank (~1.18%) + App (~1.5%) stacked fees with zero reward points.'
+        };
+      }
+
+      // Custom card evaluation
+      if (card.isCustom) {
+        const base = Number(card.baseRate) || 0;
+        const bonusCat = card.bonusCategory || '';
+        const bonus = Number(card.bonusRate) || base;
+        const matched = bonusCat && (
+          bonusCat === category ||
+          (bonusCat === 'travel_ota' && ['hsbc_hotel', 'sb_hotel', 'sb_flight'].includes(category)) ||
+          (bonusCat === 'online_other' && ['amazon', 'flipkart', 'myntra', 'online_select'].includes(category))
+        );
+        const effRate = matched ? bonus : base;
+        const reward = amount * (effRate / 100);
+        return {
+          ...card,
+          reward,
+          effPct: effRate,
+          rateText: `${effRate}% ${matched ? '(Bonus Category)' : '(Base Rate)'}`,
+          note: card.customNote || 'Custom card rule.',
+          warning: ''
+        };
+      }
+
+      let reward = 0, rateText = '', note = '', warning = '';
+
+      switch (card.id) {
+        case 'hsbc_t1': {
+          if (['fuel', 'utility', 'upi'].includes(category)) {
+            reward = 0; rateText = '0 pts (Excluded)'; note = 'Excluded from base points.';
+          } else if (category === 'hsbc_hotel') {
+            const totalPts = Math.min((amount / 100) * 22, 18000) + (amount / 100) * 2;
+            reward = totalPts * hsbcPt;
+            rateText = `24 pts/₹100 (${(24 * hsbcPt).toFixed(1)}% eff.)`;
+            note = `${Math.round(totalPts).toLocaleString('en-IN')} pts × ₹${hsbcPt}/pt.`;
+          } else if (category === 'travel_ota' || category === 'sb_flight' || category === 'sb_hotel') {
+            const totalPts = Math.min((amount / 100) * 4, 50000);
+            reward = totalPts * hsbcPt;
+            rateText = `4 pts/₹100 (${(4 * hsbcPt).toFixed(1)}% eff.)`;
+            note = 'Stackable with HSBC OTA promo codes on MMT/Cleartrip/Goibibo.';
+          } else if (category === 'forex') {
+            const ptsVal = (amount / 100) * 4 * hsbcPt;
+            reward = ptsVal - amount * 0.0413;
+            rateText = `4 pts/₹100 - 4.13% fee`;
+            warning = '3.5%+GST forex markup! Use Federal Scapia abroad.';
+          } else if (category === 'movie') {
+            const bogo = Math.min(amount * 0.5, 200);
+            reward = bogo + ((Math.max(0, amount - bogo) / 100) * 2 * hsbcPt);
+            rateText = 'District BOGO (up to ₹200) + 2 pts';
+            note = '2x/month on District by Zomato app (any day).';
+          } else {
+            reward = (amount / 100) * 2 * hsbcPt;
+            rateText = `2 pts/₹100 (${(2 * hsbcPt).toFixed(1)}% eff.)`;
+            note = 'Uncapped base earn. Helps hit ₹8L waiver.';
+          }
+          break;
+        }
+        case 'hdfc_regalia_gold': {
+          const basePts = Math.floor(amount / 150) * 4;
+          if (category === 'fuel') {
+            reward = 0; rateText = '0 RP (Excluded)'; note = 'Fuel excluded from RP.';
+          } else if (category === 'sb_hotel') {
+            const totalPts = basePts + Math.min(basePts * 9, 4000);
+            reward = totalPts * rgPt;
+            rateText = `10X SmartBuy`;
+            note = `${totalPts.toLocaleString('en-IN')} RP × ₹${rgPt}/pt via SmartBuy Hotels.`;
+          } else if (category === 'sb_flight') {
+            const totalPts = basePts + Math.min(basePts * 4, 4000);
+            reward = totalPts * rgPt;
+            rateText = `5X SmartBuy`;
+            note = `${totalPts.toLocaleString('en-IN')} RP × ₹${rgPt}/pt via SmartBuy Flights.`;
+          } else if (category === 'myntra') {
+            reward = basePts * 5 * rgPt;
+            rateText = `5X Myntra`;
+            note = '5X RP on Myntra, Nykaa, Marks & Spencer & Reliance Digital.';
+          } else if (category === 'forex') {
+            reward = (basePts * rgPt) - (amount * 0.0236);
+            rateText = 'Base RP - 2.36% fee';
+            warning = '2%+GST forex fee applies. Scapia is cheaper.';
+          } else {
+            reward = basePts * rgPt;
+            rateText = `4 RP/₹150 (${((4/150)*rgPt*100).toFixed(2)}% eff.)`;
+            note = 'Counts toward ₹1.5L/qtr voucher & ₹4L fee waiver.';
+          }
+          break;
+        }
+        case 'hdfc_swiggy': {
+          if (['fuel', 'utility', 'upi'].includes(category)) {
+            reward = 0; rateText = '0% (Excluded)'; note = 'Excluded category.';
+          } else if (category === 'swiggy') {
+            reward = amount < 249 ? amount * 0.01 : Math.min(amount * 0.10, 1500);
+            rateText = amount < 249 ? '1% (<₹249 min)' : '10% Cashback';
+            note = 'Capped at ₹1,500/cycle.';
+          } else if (['amazon', 'flipkart', 'myntra', 'online_other', 'travel_ota', 'tata', 'movie'].includes(category)) {
+            reward = Math.min(amount * 0.05, 1500);
+            rateText = '5% Cashback';
+            note = 'Eligible online MCCs (cap ₹1,500/cycle).';
+          } else if (category === 'forex') {
+            reward = (amount * 0.01) - (amount * 0.0413);
+            rateText = '1% - 4.13% fee';
+            warning = '3.5%+GST forex markup!';
+          } else {
+            reward = Math.min(amount * 0.01, 500);
+            rateText = '1% Cashback';
+            note = 'Capped ₹500/cycle.';
+          }
+          break;
+        }
+        case 'flipkart_axis': {
+          if (['fuel', 'utility', 'upi'].includes(category)) {
+            reward = 0; rateText = '0% (Excluded)'; note = 'Excluded category.';
+          } else if (category === 'myntra') {
+            reward = Math.min(amount * 0.075, 4000);
+            rateText = '7.5% Cashback';
+            note = 'Capped ₹4,000/quarter.';
+          } else if (category === 'flipkart') {
+            reward = Math.min(amount * 0.05, 4000);
+            rateText = '5% Cashback';
+            note = 'Flipkart & Cleartrip (cap ₹4,000/quarter).';
+          } else if (category === 'movie') {
+            reward = amount * 0.04;
+            rateText = '4% Cashback (PVR)';
+            note = 'Preferred partner rate on PVR, Uber & Cult.fit.';
+          } else if (category === 'forex') {
+            reward = (amount * 0.01) - (amount * 0.0413);
+            rateText = '1% - 4.13% fee';
+            warning = '3.5%+GST forex markup!';
+          } else {
+            reward = amount * 0.01;
+            rateText = '1% Cashback';
+            note = 'Unlimited base cashback.';
+          }
+          break;
+        }
+        case 'sbi_cb': {
+          if (['fuel', 'utility', 'upi'].includes(category)) {
+            reward = 0; rateText = '0% (Excluded)'; note = 'Excluded category.';
+          } else if (['amazon', 'flipkart', 'myntra', 'online_other', 'swiggy', 'travel_ota', 'tata', 'movie'].includes(category)) {
+            reward = Math.min(amount * 0.05, 2000);
+            rateText = '5% Cashback';
+            note = 'Capped at ₹2,000/cycle.';
+            if (amount > 40000) warning = 'Hits ₹2,000/cycle cap!';
+          } else if (category === 'forex') {
+            reward = Math.min(amount * 0.05, 2000) - (amount * 0.0413);
+            rateText = '5% - 4.13% fee';
+            warning = 'Scapia is simpler and zero-forex.';
+          } else {
+            reward = Math.min(amount * 0.01, 2000);
+            rateText = '1% Cashback';
+            note = 'Offline POS spend.';
+          }
+          break;
+        }
+        case 'amazon_icici': {
+          if (category === 'fuel') {
+            reward = 0; rateText = '0% (1% waiver)'; note = '1% fuel surcharge waiver.';
+          } else if (category === 'amazon') {
+            reward = amount * 0.05; rateText = '5% Unlimited'; note = 'No monthly cap (Prime member).';
+          } else if (category === 'utility') {
+            reward = amount * 0.02; rateText = '2% Cashback'; note = 'Pay bills via Amazon Pay.';
+          } else if (category === 'forex') {
+            reward = (amount * 0.01) - (amount * 0.0413); rateText = '1% - 4.13% fee'; warning = '3.5%+GST forex markup!';
+          } else {
+            reward = amount * 0.01; rateText = '1% Unlimited'; note = 'Amazon Pay balance cashback.';
+          }
+          break;
+        }
+        case 'hdfc_neu': {
+          if (category === 'fuel') {
+            reward = 0; rateText = '0% (Excluded)'; note = 'Fuel excluded.';
+          } else if (category === 'tata') {
+            reward = amount * 0.05; rateText = '5% NeuCoins'; note = 'Infinity rate on Tata Neu app.';
+          } else if (category === 'upi') {
+            reward = Math.min(amount * 0.015, 500); rateText = '1.5% NeuCoins (UPI)'; note = 'Pay via Tata Neu UPI (cap 500/mo).';
+          } else if (category === 'utility') {
+            reward = Math.min(amount * 0.015, 2000); rateText = '1.5% NeuCoins'; note = 'Capped 2,000 coins/mo.';
+          } else {
+            reward = amount * 0.015; rateText = '1.5% NeuCoins'; note = '1 NeuCoin = ₹1.';
+          }
+          break;
+        }
+        case 'scapia': {
+          if (['fuel', 'utility'].includes(category)) {
+            reward = 0; rateText = '0% (Excluded)'; note = 'No coins on fuel or utilities.';
+          } else if (category === 'forex') {
+            reward = 0; rateText = '0% Forex Markup!'; note = `Saves ~₹${Math.round(amount * 0.0413).toLocaleString('en-IN')} in forex fees!`;
+          } else if (category === 'travel_ota') {
+            reward = amount * 0.02; rateText = '2% eff. (10% coins)'; note = '4% if booked inside Scapia app.';
+          } else {
+            reward = amount * 0.02; rateText = '2% eff. (10% coins)'; note = 'Spend ₹20k/mo for unlimited domestic lounge.';
+          }
+          break;
+        }
+        case 'idfc_wealth': {
+          if (category === 'fuel') {
+            reward = 0; rateText = '0% (Excluded)'; note = '1% fuel surcharge waiver.';
+          } else if (category === 'movie') {
+            reward = Math.min(amount * 0.50, 250); rateText = 'BOGO (up to ₹250)'; note = '2x/mo on District/Paytm Movies.';
+          } else if (category === 'forex') {
+            reward = (amount * 0.008) - (amount * 0.0177); rateText = '0.8% - 1.77% fee'; warning = 'Low 1.5%+GST forex fee; Scapia (0%) still wins.';
+          } else {
+            const r = amount >= 20000 ? 0.025 : 0.0075;
+            reward = amount * r; rateText = amount >= 20000 ? '2.5% (10X >₹20k)' : '0.75% (3X base)'; note = '10X on spend above ₹20k/month.';
+          }
+          break;
+        }
+        case 'yes_elite': {
+          if (category === 'movie') {
+            reward = Math.min(amount * 0.25, 250); rateText = '25% Off BMS (max ₹250)'; note = 'BookMyShow movie offer.';
+          } else if (category === 'fuel' || category === 'upi') {
+            reward = 0; rateText = '0% (Excluded)'; note = 'Not recommended.';
+          } else {
+            reward = amount * 0.015; rateText = '~1.5% (12 pts/₹200)'; note = 'Online retail rate.';
+          }
+          break;
+        }
+        case 'hsbc_plat': {
+          if (category === 'fuel') {
+            reward = (amount >= 400 && amount <= 4000) ? Math.min(amount * 0.01, 250) : 0;
+            rateText = '1% Waiver'; note = 'Valid on ₹400–₹4,000 transactions.';
+          } else if (category === 'movie') {
+            reward = Math.min(amount * 0.50, 250); rateText = 'BOGO (District)'; note = 'Saturday BOGO up to ₹250.';
+          } else {
+            reward = amount * 0.0066; rateText = '~0.66% (2 pts/₹150)'; note = 'Best for fuel & District dining.';
+          }
+          break;
+        }
+        case 'icici_rubyx': {
+          if (category === 'movie') {
+            reward = Math.min(amount * 0.25, 150); rateText = '25% Off BMS (max ₹150)'; note = '2x/mo on ₹25k quarterly spend.';
+          } else {
+            reward = amount * 0.005; rateText = '~0.5% (2 pts/₹100)'; note = 'Good for ICICI instant bank sales.';
+          }
+          break;
+        }
+        case 'indusind_legend': {
+          if (category === 'movie') {
+            reward = Math.min(amount * 0.50, 200); rateText = 'BMS BOGO (up to ₹200)'; note = 'Up to 3 free tickets/mo quota.';
+          } else if (category === 'dining' || category === 'offline') {
+            reward = amount * 0.015; rateText = '2X Weekend (~1.5%)'; note = 'Bonus points Sat & Sun.';
+          } else {
+            reward = amount * 0.0075; rateText = '1 pt/₹100 (~0.75%)'; note = 'Best for BMS BOGO perk.';
+          }
+          break;
+        }
+        default: {
+          reward = amount * 0.01; rateText = '1% Base'; note = 'Default rate.';
+        }
+      }
+
+      return { ...card, reward, effPct: amount > 0 ? (reward / amount) * 100 : 0, rateText, note, warning };
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function analyzeAndRender(queryText, addToHistory = true) {
+      if (!queryText || !queryText.trim()) return;
+      lastQuery = queryText.trim();
+      const spend = parseSpendQuery(lastQuery);
+      const profile = getActiveProfile();
+      const activeCards = profile.cards.filter(c => c.active);
+      const results = activeCards.map(c => evaluateCard(c, spend, profile)).sort((a, b) => b.reward - a.reward);
+
+      if (addToHistory) {
+        chatHistory.unshift({ query: lastQuery, winner: results[0] ? (results[0].shortName || results[0].name) : 'None' });
+        if (chatHistory.length > 8) chatHistory.pop();
+        renderHistory();
+      }
+
+      const panel = document.getElementById('resultsPanel');
+      if (results.length === 0) {
+        panel.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500 text-sm">No active cards in <b>${escapeHtml(profile.name)}</b>'s wallet. Toggle a card on or add a new card in <b>My Wallet</b>.</div>`;
+        return;
+      }
+
+      const winner = results[0];
+      const winnerDisplay = (spend.category === 'forex' && winner.id === 'scapia')
+        ? `~₹${Math.round(spend.amount * 0.0413).toLocaleString('en-IN')}`
+        : (winner.reward >= 0 ? `₹${Math.round(winner.reward).toLocaleString('en-IN')}` : `-₹${Math.abs(Math.round(winner.reward)).toLocaleString('en-IN')}`);
+
+      const rowsHtml = results.slice(1).map((r, idx) => {
+        const valColor = r.reward > 0 ? 'text-emerald-600' : (r.reward < 0 ? 'text-rose-600' : 'text-slate-500');
+        const valText = r.reward >= 0 ? `₹${Math.round(r.reward).toLocaleString('en-IN')}` : `-₹${Math.abs(Math.round(r.reward)).toLocaleString('en-IN')}`;
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <span class="text-xs font-bold text-slate-400 w-4">${idx + 2}</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br ${r.color || 'from-indigo-500 to-violet-600'} shrink-0"></span>
+                <div>
+                  <p class="font-semibold text-xs sm:text-sm text-slate-900">${escapeHtml(r.name)}</p>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(r.rateText)}</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-right font-bold text-xs sm:text-sm ${valColor}">${valText}</td>
+            <td class="py-3 px-4 text-right text-xs text-slate-600 hidden sm:table-cell">${r.effPct.toFixed(2)}%</td>
+            <td class="py-3 px-4 text-[11px] text-slate-500 hidden md:table-cell max-w-[210px]">
+              ${r.warning ? `<span class="text-amber-700 font-medium">⚠ ${escapeHtml(r.warning)}</span>` : escapeHtml(r.note)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs shadow-sm animate-fade">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-slate-500">Detected:</span>
+            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200">₹${spend.amount.toLocaleString('en-IN')}</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-medium">${escapeHtml(spend.categoryLabel)}</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">${escapeHtml(spend.channel)}</span>
+          </div>
+          <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(profile.name)}</span>
+        </div>
+
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br ${winner.color || 'from-indigo-600 to-violet-600'} p-[2px] shadow-md animate-fade">
+          <div class="bg-white rounded-[14px] p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold uppercase tracking-wider mb-2">
+                  ★ #1 Best Card to Use
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(winner.name)}</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1 font-medium">${escapeHtml(winner.rateText)} • <span class="text-slate-400">${escapeHtml(winner.feeLabel || 'LTF')}</span></p>
+              </div>
+              <div class="sm:text-right bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 shrink-0">
+                <p class="text-[11px] text-slate-500 font-medium">${spend.category === 'forex' && winner.id === 'scapia' ? 'Fee Saved vs Others' : 'Est. Net Value'}</p>
+                <p class="text-2xl sm:text-3xl font-extrabold ${winner.reward < 0 ? 'text-rose-600' : 'text-emerald-600'}">${winnerDisplay}</p>
+                <p class="text-[11px] ${winner.reward < 0 ? 'text-rose-600' : 'text-emerald-700'} font-semibold">${spend.category === 'forex' && winner.id === 'scapia' ? '0% Markup Advantage' : `${winner.effPct.toFixed(2)}% Effective Return`}</p>
+              </div>
+            </div>
+            <div class="mt-4 pt-3.5 border-t border-slate-200 flex flex-col gap-2">
+              <p class="text-xs text-slate-700 leading-relaxed">💡 <b>Tip:</b> ${escapeHtml(winner.note)}</p>
+              ${winner.warning ? `<div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">⚠️ <b>Heads Up:</b> ${escapeHtml(winner.warning)}</div>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm animate-fade">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">All Runner-Up Cards (${results.length - 1})</h3>
+            <span class="text-[11px] text-slate-400">Ranked by net ₹ value</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] text-slate-500 border-b border-slate-200">
+                  <th class="py-2.5 px-4 font-semibold">Card & Rate</th>
+                  <th class="py-2.5 px-4 text-right font-semibold">Net ₹</th>
+                  <th class="py-2.5 px-4 text-right font-semibold hidden sm:table-cell">Return %</th>
+                  <th class="py-2.5 px-4 font-semibold hidden md:table-cell">Notes / Caps</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200/80">${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('chatHistory');
+      if (chatHistory.length === 0) {
+        el.innerHTML = `<p class="text-xs text-slate-400 py-2">No queries yet. Try a quick test chip above!</p>`;
+        return;
+      }
+      el.innerHTML = chatHistory.map(item => `
+        <button onclick="runExample('${item.query.replace(/'/g, "\\'")}')" class="w-full text-left bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 transition">
+          <span class="text-xs text-slate-800 truncate">${escapeHtml(item.query)}</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">${escapeHtml(item.winner)}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderWallet() {
+      const profile = getActiveProfile();
+      const grid = document.getElementById('walletGrid');
+      if (profile.cards.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-500 text-sm">No cards in this profile yet. Click <b>+ Add Card</b> above to get started!</div>`;
+        return;
+      }
+
+      grid.innerHTML = profile.cards.map(c => `
+        <div class="bg-white border ${c.active ? 'border-slate-200 shadow-sm' : 'border-slate-200 opacity-60'} rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-6 rounded-md bg-gradient-to-br ${c.color || 'from-indigo-500 to-violet-600'} shadow-sm shrink-0"></div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900 leading-tight truncate">${escapeHtml(c.name)}</h3>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <span class="text-[11px] font-semibold ${c.feeLabel === 'LTF' ? 'text-emerald-600' : 'text-amber-600'}">${escapeHtml(c.feeLabel || 'LTF')}</span>
+                    ${c.isCustom ? `<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">Custom</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Toggle + Remove -->
+              <div class="flex items-center gap-2 shrink-0">
+                <label class="relative inline-flex items-center cursor-pointer" title="${c.active ? 'Disable card' : 'Enable card'}">
+                  <input type="checkbox" ${c.active ? 'checked' : ''} onchange="toggleCard('${c.id}')" class="sr-only peer">
+                  <div class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                </label>
+                <button onclick="requestRemoveCard('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove card">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-3 space-y-1.5 text-xs">
+              <p class="text-slate-700"><span class="text-slate-500 font-medium">Sweet Spot:</span> ${escapeHtml(c.sweetSpot || c.customNote || 'General spend card')}</p>
+              ${c.feeWaiver ? `<p class="text-slate-500"><span class="font-medium">Waiver:</span> ${escapeHtml(c.feeWaiver)}</p>` : ''}
+            </div>
+          </div>
+
+          <p class="text-[11px] text-rose-700 bg-rose-50 border border-rose-100 rounded-lg px-2.5 py-1.5">
+            <b>Note:</b> ${escapeHtml(c.exclusions || c.customNote || 'Check bank terms for exclusions.')}
+          </p>
+        </div>
+      `).join('');
+    }
+
+    function renderCheatSheet() {
+      const profile = getActiveProfile();
+      const activeCards = profile.cards.filter(c => c.active);
+      const ltfCount = profile.cards.filter(c => (c.feeLabel || '').toUpperCase() === 'LTF').length;
+
+      document.getElementById('cheatSheetStats').innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Cards in Profile</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${profile.cards.length} <span class="text-xs font-normal text-slate-400">(${activeCards.length} active)</span></p>
+          <p class="text-[11px] text-slate-500 mt-2">${ltfCount} Lifetime Free (LTF) • ${profile.cards.length - ltfCount} Paid</p>
+        </div>
+        <div class="bg-white border border-indigo-200 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs text-indigo-700 font-medium">Active Profile</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1 truncate">${escapeHtml(profile.name)}</p>
+          <p class="text-[11px] text-slate-500 mt-2">Switch profiles in the top bar anytime.</p>
+        </div>
+        <div class="bg-white border border-emerald-200 rounded-2xl p-5 shadow-sm">
+          <p class="text-xs text-emerald-700 font-medium">Custom Cards Added</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${profile.cards.filter(c => c.isCustom).length}</p>
+          <p class="text-[11px] text-slate-500 mt-2">Custom cards are ranked live below.</p>
+        </div>
+      `;
+
+      const scenarios = [
+        { label: 'Amazon India (₹2,500)', category: 'amazon', amount: 2500 },
+        { label: 'Flipkart (₹5,000)', category: 'flipkart', amount: 5000 },
+        { label: 'Myntra (₹2,000)', category: 'myntra', amount: 2000 },
+        { label: 'Swiggy / Zomato (₹800)', category: 'swiggy', amount: 800 },
+        { label: 'Flights / OTA (₹12,000)', category: 'travel_ota', amount: 12000 },
+        { label: 'International / Forex (₹35,000)', category: 'forex', amount: 35000 },
+        { label: 'Movie Tickets (₹600)', category: 'movie', amount: 600 },
+        { label: 'Utilities / Bills (₹4,000)', category: 'utility', amount: 4000 },
+        { label: 'Dining (₹2,500)', category: 'dining', amount: 2500 },
+        { label: 'Offline / Grocery (₹3,000)', category: 'offline', amount: 3000 },
+        { label: 'Fuel (₹2,000)', category: 'fuel', amount: 2000 },
+        { label: 'Rent Payment (₹20,000)', category: 'rent', amount: 20000 }
+      ];
+
+      const body = document.getElementById('cheatSheetBody');
+      if (activeCards.length === 0) {
+        body.innerHTML = `<tr><td colspan="4" class="py-6 px-4 text-center text-slate-500">Enable at least one card in <b>My Wallet</b> to generate the cheat sheet.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = scenarios.map(s => {
+        if (s.category === 'rent') {
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 font-semibold text-slate-900">${s.label}</td>
+              <td class="py-3 px-4 text-emerald-700 font-semibold">Bank UPI / NEFT (0% Fee)</td>
+              <td class="py-3 px-4 text-slate-500">Avoid Credit Cards</td>
+              <td class="py-3 px-4 text-rose-600 text-xs">0 rewards + ~2.68% stacked bank/app fees</td>
+            </tr>
+          `;
+        }
+        const ranked = activeCards.map(c => evaluateCard(c, s, profile)).sort((a, b) => b.reward - a.reward);
+        const top = ranked[0];
+        const second = ranked[1];
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-semibold text-slate-900">${s.label}</td>
+            <td class="py-3 px-4 text-emerald-700 font-semibold">${escapeHtml(top.name)} <span class="text-xs font-normal text-slate-500">(${escapeHtml(top.rateText)})</span></td>
+            <td class="py-3 px-4 text-slate-600">${second ? `${escapeHtml(second.name)} (${escapeHtml(second.rateText)})` : '—'}</td>
+            <td class="py-3 px-4 text-slate-500 text-xs">${escapeHtml(top.warning || top.note)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderProfilesTab() {
+      const list = document.getElementById('profilesList');
+      list.innerHTML = store.profiles.map(p => {
+        const isActive = p.id === store.activeProfileId;
+        const enabledCount = p.cards.filter(c => c.active).length;
+        return `
+          <div class="bg-slate-50 border ${isActive ? 'border-indigo-500 ring-2 ring-indigo-500/15 bg-white' : 'border-slate-200'} rounded-2xl p-4 flex flex-col justify-between gap-3 transition">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">${escapeHtml(p.name)}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${p.cards.length} cards (${enabledCount} enabled)</p>
+                </div>
+                ${isActive ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Active</span>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80">
+              ${!isActive ? `<button onclick="switchProfile('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Switch</button>` : ''}
+              <button onclick="openRenameProfileModal('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">Rename</button>
+              <button onclick="requestDeleteProfile('${p.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== ADD / REMOVE / TOGGLE CARDS ====================
+    function toggleCard(id) {
+      const profile = getActiveProfile();
+      const card = profile.cards.find(c => c.id === id);
+      if (card) {
+        card.active = !card.active;
+        saveStore();
+        refreshAll();
+        showToast(`${card.name} ${card.active ? 'enabled' : 'disabled'}`, 'info');
+      }
+    }
+
+    function enableAllCards() {
+      const profile = getActiveProfile();
+      profile.cards.forEach(c => c.active = true);
+      saveStore();
+      refreshAll();
+      showToast('All cards enabled in wallet');
+    }
+
+    function openAddCardModal() {
+      document.getElementById('newCardName').value = '';
+      document.getElementById('newCardBank').value = '';
+      document.getElementById('newCardFee').value = 'LTF';
+      document.getElementById('newCardBaseRate').value = '1.5';
+      document.getElementById('newCardBonusCat').value = '';
+      document.getElementById('newCardBonusRate').value = '5';
+      document.getElementById('newCardNote').value = '';
+      const m = document.getElementById('addCardModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAddCardModal() {
+      const m = document.getElementById('addCardModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function submitAddCard(e) {
+      e.preventDefault();
+      const profile = getActiveProfile();
+      const name = document.getElementById('newCardName').value.trim();
+      const bank = document.getElementById('newCardBank').value.trim();
+      const feeLabel = document.getElementById('newCardFee').value.trim() || 'LTF';
+      const baseRate = parseFloat(document.getElementById('newCardBaseRate').value) || 0;
+      const bonusCategory = document.getElementById('newCardBonusCat').value;
+      const bonusRate = parseFloat(document.getElementById('newCardBonusRate').value) || baseRate;
+      const customNote = document.getElementById('newCardNote').value.trim();
+
+      const catSelect = document.getElementById('newCardBonusCat');
+      const bonusCatLabel = bonusCategory ? catSelect.options[catSelect.selectedIndex].text : '';
+
+      const newCard = {
+        id: 'custom_' + Date.now(),
+        isCustom: true,
+        name,
+        shortName: name.length > 14 ? name.slice(0, 14) + '…' : name,
+        bank,
+        color: 'from-indigo-500 to-violet-600',
+        active: true,
+        feeLabel,
+        feeWaiver: '',
+        baseRate,
+        bonusCategory,
+        bonusRate,
+        customNote,
+        sweetSpot: bonusCategory ? `${bonusRate}% on ${bonusCatLabel}, ${baseRate}% base` : `${baseRate}% flat base reward rate`,
+        exclusions: customNote || 'Custom card added by user.'
+      };
+
+      profile.cards.unshift(newCard);
+      saveStore();
+      closeAddCardModal();
+      refreshAll();
+      showToast(`Added "${name}" to ${profile.name}`);
+    }
+
+    function requestRemoveCard(cardId) {
+      const profile = getActiveProfile();
+      const card = profile.cards.find(c => c.id === cardId);
+      if (!card) return;
+      openConfirmModal(
+        'Remove Card',
+        `Permanently remove "${card.name}" from ${profile.name}'s wallet?`,
+        'Remove',
+        () => {
+          profile.cards = profile.cards.filter(c => c.id !== cardId);
+          saveStore();
+          refreshAll();
+          showToast(`Removed "${card.name}"`);
+        }
+      );
+    }
+
+    // ==================== PROFILE CRUD ====================
+    function openNewProfileModal() {
+      profileModalMode = 'new';
+      profileModalTargetId = null;
+      document.getElementById('profileModalTitle').textContent = 'Create New Profile';
+      document.getElementById('profileNameInput').value = '';
+      const m = document.getElementById('profileModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function openRenameProfileModal(profileId) {
+      const p = store.profiles.find(x => x.id === profileId);
+      if (!p) return;
+      profileModalMode = 'rename';
+      profileModalTargetId = profileId;
+      document.getElementById('profileModalTitle').textContent = 'Rename Profile';
+      document.getElementById('profileNameInput').value = p.name;
+      const m = document.getElementById('profileModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeProfileModal() {
+      const m = document.getElementById('profileModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function submitProfileModal(e) {
+      e.preventDefault();
+      const name = document.getElementById('profileNameInput').value.trim();
+      if (!name) return;
+
+      if (profileModalMode === 'new') {
+        const newP = {
+          id: 'profile_' + Date.now(),
+          name,
+          hsbcPtVal: 1.95,
+          rgPtVal: 0.50,
+          cards: []
+        };
+        store.profiles.push(newP);
+        store.activeProfileId = newP.id;
+        saveStore();
+        closeProfileModal();
+        refreshAll();
+        showToast(`Created profile "${name}"`);
+      } else {
+        const p = store.profiles.find(x => x.id === profileModalTargetId);
+        if (p) {
+          p.name = name;
+          saveStore();
+          closeProfileModal();
+          refreshAll();
+          showToast(`Renamed profile to "${name}"`);
+        }
+      }
+    }
+
+    function requestDeleteProfile(profileId) {
+      if (store.profiles.length <= 1) {
+        showToast('Cannot delete the last remaining profile.', 'error');
+        return;
+      }
+      const p = store.profiles.find(x => x.id === profileId);
+      if (!p) return;
+      openConfirmModal(
+        'Delete Profile',
+        `Delete "${p.name}" and all ${p.cards.length} cards saved under it?`,
+        'Delete',
+        () => {
+          store.profiles = store.profiles.filter(x => x.id !== profileId);
+          if (store.activeProfileId === profileId) {
+            store.activeProfileId = store.profiles[0].id;
+          }
+          saveStore();
+          refreshAll();
+          showToast(`Deleted profile "${p.name}"`);
+        }
+      );
+    }
+
+    // ==================== EXPORT & IMPORT (JSON) ====================
+    function downloadJSON(data, filename) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportAllProfiles() {
+      const payload = { type: 'cardmax_all_profiles', exportedAt: new Date().toISOString(), ...store };
+      downloadJSON(payload, 'cardmax_all_profiles_backup.json');
+      showToast('Exported all profiles JSON backup');
+    }
+
+    function exportActiveProfile() {
+      const active = getActiveProfile();
+      const safeName = active.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      const payload = { type: 'cardmax_single_profile', exportedAt: new Date().toISOString(), profile: active };
+      downloadJSON(payload, `cardmax_${safeName}_profile.json`);
+      showToast(`Exported "${active.name}" profile`);
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.type === 'cardmax_all_profiles' && Array.isArray(data.profiles) && data.profiles.length > 0) {
+            let added = 0;
+            data.profiles.forEach(p => {
+              if (!p || !p.name || !Array.isArray(p.cards)) return;
+              const existingIdx = store.profiles.findIndex(x => x.id === p.id);
+              if (existingIdx >= 0) {
+                store.profiles[existingIdx] = p;
+              } else {
+                store.profiles.push(p);
+                added++;
+              }
+            });
+            saveStore();
+            refreshAll();
+            showToast(`Imported backup (${data.profiles.length} profiles processed)`);
+          } else if (data.type === 'cardmax_single_profile' && data.profile && Array.isArray(data.profile.cards)) {
+            const p = { ...data.profile, id: 'profile_' + Date.now() };
+            store.profiles.push(p);
+            store.activeProfileId = p.id;
+            saveStore();
+            refreshAll();
+            showToast(`Imported profile "${p.name}"`);
+          } else {
+            showToast('Invalid JSON file format.', 'error');
+          }
+        } catch (err) {
+          showToast('Could not parse JSON file.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==================== NAVIGATION & HELPERS ====================
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('spendInput');
+      if (input.value.trim()) {
+        analyzeAndRender(input.value, true);
+        input.value = '';
+      }
+    }
+
+    function runExample(text) {
+      switchTab('optimizer');
+      analyzeAndRender(text, true);
+    }
+
+    function clearHistory() {
+      chatHistory = [];
+      renderHistory();
+    }
+
+    function switchTab(tabName) {
+      ['optimizer', 'wallet', 'cheatsheet', 'profiles'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tabName
+          ? 'tab-btn px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm whitespace-nowrap'
+          : 'tab-btn px-3.5 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 whitespace-nowrap';
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function refreshAll() {
+      renderProfileControls();
+      renderWallet();
+      renderCheatSheet();
+      renderProfilesTab();
+      analyzeAndRender(lastQuery, false);
+    }
+
+    // ==================== INIT ====================
+    refreshAll();
+    analyzeAndRender(lastQuery, true);
+  </script>
+</body>
+</html>
