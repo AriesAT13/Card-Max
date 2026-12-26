@@ -393,7 +393,7 @@
       { id: 'flipkart_axis', name: 'Flipkart Axis Bank', shortName: 'Flipkart Axis', bank: 'Axis', color: 'from-sky-500 to-blue-600', active: true, feeLabel: '₹500 + GST', feeWaiver: '₹3.5L/yr spend waiver', sweetSpot: 'Myntra 7.5%, Flipkart & Cleartrip 5% (cap ₹4,000/qtr), Uber/PVR 4%', exclusions: 'Fuel, Rent, Utilities, Insurance, Govt, Wallet, Edu' },
       { id: 'amazon_icici', name: 'Amazon Pay ICICI', shortName: 'Amazon ICICI', bank: 'ICICI', color: 'from-yellow-500 to-orange-500', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'Amazon India 5% Unlimited (Prime), Bill Pay via Amazon Pay 2%', exclusions: 'Fuel, Rent, Gold/Jewellery EMI, Wallet load' },
       { id: 'scapia', name: 'Federal Scapia', shortName: 'Scapia', bank: 'Federal', color: 'from-teal-500 to-emerald-600', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: '0% Forex Markup abroad! Scapia Travel 4%, Other 2%, Lounge on ₹20k/mo', exclusions: 'No coins on Fuel, Rent, Wallet, Utilities, Education, Govt' },
-      { id: 'idfc_wealth', name: 'IDFC FIRST Wealth', shortName: 'IDFC Wealth', bank: 'IDFC FIRST', color: 'from-slate-600 to-zinc-800', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'Low 1.5% Forex, BOGO District/Paytm movies (up to ₹250), 2.5% above ₹20k/mo', exclusions: 'Fuel, Rent, Insurance, Wallet, EMI' },
+      { id: 'idfc_wealth', name: 'IDFC FIRST Wealth', shortName: 'IDFC Wealth', bank: 'IDFC FIRST', color: 'from-slate-600 to-zinc-800', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: '0% Forex Markup! BOGO District/Paytm movies (up to ₹250), 2.5% above ₹20k/mo', exclusions: 'Fuel, Rent, Insurance, Wallet, EMI' },
       { id: 'icici_rubyx', name: 'ICICI Rubyx', shortName: 'ICICI Rubyx', bank: 'ICICI', color: 'from-rose-700 to-red-900', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: '25% off BMS (up to ₹150, 2x/mo on ₹25k/qtr), ICICI Instant Discounts', exclusions: 'Low base reward (~0.5%)' },
       { id: 'indusind_legend', name: 'IndusInd Legend', shortName: 'IndusInd Legend', bank: 'IndusInd', color: 'from-purple-600 to-indigo-700', active: true, feeLabel: 'LTF', feeWaiver: 'Lifetime Free', sweetSpot: 'BookMyShow BOGO (up to ₹200), 2X points on weekends', exclusions: 'Low weekday base rate (~0.75%)' }
     ];
@@ -845,7 +845,7 @@
           } else if (category === 'movie') {
             reward = Math.min(amount * 0.50, 250); rateText = 'BOGO (up to ₹250)'; note = '2x/mo on District/Paytm Movies.';
           } else if (category === 'forex') {
-            reward = (amount * 0.008) - (amount * 0.0177); rateText = '0.8% - 1.77% fee'; warning = 'Low 1.5%+GST forex fee; Scapia (0%) still wins.';
+            reward = amount * 0.008; rateText = '0% Forex + ~0.8% pts'; note = `Saves ~₹${Math.round(amount * 0.0413).toLocaleString('en-IN')} in forex fees + earns base points!`;
           } else {
             const r = amount >= 20000 ? 0.025 : 0.0075;
             reward = amount * r; rateText = amount >= 20000 ? '2.5% (10X >₹20k)' : '0.75% (3X base)'; note = '10X on spend above ₹20k/month.';
@@ -857,6 +857,8 @@
             reward = Math.min(amount * 0.25, 250); rateText = '25% Off BMS (max ₹250)'; note = 'BookMyShow movie offer.';
           } else if (category === 'fuel' || category === 'upi') {
             reward = 0; rateText = '0% (Excluded)'; note = 'Not recommended.';
+          } else if (category === 'forex') {
+            reward = (amount * 0.0075) - (amount * 0.0413); rateText = '0.75% - 4.13% fee'; warning = 'Avoid abroad! 3.5%+GST forex markup.';
           } else {
             reward = amount * 0.015; rateText = '~1.5% (12 pts/₹200)'; note = 'Online retail rate.';
           }
@@ -868,6 +870,8 @@
             rateText = '1% Waiver'; note = 'Valid on ₹400–₹4,000 transactions.';
           } else if (category === 'movie') {
             reward = Math.min(amount * 0.50, 250); rateText = 'BOGO (District)'; note = 'Saturday BOGO up to ₹250.';
+          } else if (category === 'forex') {
+            reward = (amount * 0.0066) - (amount * 0.0413); rateText = '0.66% - 4.13% fee'; warning = 'Avoid abroad! 3.5%+GST forex markup.';
           } else {
             reward = amount * 0.0066; rateText = '~0.66% (2 pts/₹150)'; note = 'Best for fuel & District dining.';
           }
@@ -876,6 +880,8 @@
         case 'icici_rubyx': {
           if (category === 'movie') {
             reward = Math.min(amount * 0.25, 150); rateText = '25% Off BMS (max ₹150)'; note = '2x/mo on ₹25k quarterly spend.';
+          } else if (category === 'forex') {
+            reward = (amount * 0.01) - (amount * 0.0413); rateText = '1% - 4.13% fee'; warning = 'Avoid abroad! 3.5%+GST forex markup.';
           } else {
             reward = amount * 0.005; rateText = '~0.5% (2 pts/₹100)'; note = 'Good for ICICI instant bank sales.';
           }
@@ -884,6 +890,8 @@
         case 'indusind_legend': {
           if (category === 'movie') {
             reward = Math.min(amount * 0.50, 200); rateText = 'BMS BOGO (up to ₹200)'; note = 'Up to 3 free tickets/mo quota.';
+          } else if (category === 'forex') {
+            reward = (amount * 0.0075) - (amount * 0.0413); rateText = '0.75% - 4.13% fee'; warning = 'Avoid abroad! 3.5%+GST forex markup.';
           } else if (category === 'dining' || category === 'offline') {
             reward = amount * 0.015; rateText = '2X Weekend (~1.5%)'; note = 'Bonus points Sat & Sun.';
           } else {
